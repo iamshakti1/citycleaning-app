@@ -1,59 +1,73 @@
 // App.js
-// The staff app: pick who you are, pick today's site, tap in/out.
-// The GPS check itself happens on the backend (server.js) — this app just
-// reads the phone's location and sends it. That's important: a staff member
-// editing this app's code couldn't fake their way past the check, because
-// the real decision is made server-side.
+// The staff app: enter your 4-digit PIN, pick today's site, tap in/out.
+// The PIN identifies who you are (server-side, via /api/staff/verify-pin) —
+// nobody can tap in as someone else without knowing their actual code.
+// The geofence check itself still happens on the backend (server.js).
 
 import { useState, useEffect } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity, ScrollView,
-  ActivityIndicator, SafeAreaView, StatusBar,
+  ActivityIndicator, SafeAreaView, StatusBar, TextInput,
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import * as Location from 'expo-location';
 
-// IMPORTANT: replace this with your own laptop's local network address.
-// Run `ipconfig getifaddr en0` (Mac) or `ipconfig` (Windows) to find it.
-// It will look something like 192.168.1.42 — "localhost" will NOT work here,
-// because the phone is a different device from the laptop running the server.
 const API_BASE = 'https://citycleaning-backend.onrender.com';
 
 export default function App() {
-  const [staffList, setStaffList] = useState([]);
   const [siteList, setSiteList] = useState([]);
-  const [selectedStaff, setSelectedStaff] = useState('');
   const [selectedSite, setSelectedSite] = useState('');
+  const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [log, setLog] = useState([]);
 
   useEffect(() => {
-    loadStaffAndSites();
+    loadSites();
   }, []);
 
-  async function loadStaffAndSites() {
+  async function loadSites() {
     try {
-      const [staffRes, sitesRes] = await Promise.all([
-        fetch(`${API_BASE}/api/staff`),
-        fetch(`${API_BASE}/api/sites`),
-      ]);
-      const staff = await staffRes.json();
-      const sites = await sitesRes.json();
-      setStaffList(staff);
+      const res = await fetch(`${API_BASE}/api/sites`);
+      const sites = await res.json();
       setSiteList(sites);
-      if (staff.length) setSelectedStaff(String(staff[0].id));
       if (sites.length) setSelectedSite(String(sites[0].id));
     } catch (e) {
-      setResult({ ok: false, message: `Could not reach the server. Check API_BASE is your laptop's IP and both devices are on the same WiFi.` });
+      setResult({ ok: false, message: 'Could not reach the server. Check your internet connection.' });
     }
   }
 
   async function handleTap(action) {
-    if (!selectedStaff || !selectedSite) return;
+    if (!selectedSite) return;
+    if (!/^\d{4}$/.test(pin)) {
+      setResult({ ok: false, message: 'Enter your 4-digit PIN first.' });
+      return;
+    }
     setLoading(true);
     setResult(null);
 
+    // Step 1: confirm the PIN belongs to a real staff member.
+    let staff;
+    try {
+      const pinRes = await fetch(`${API_BASE}/api/staff/verify-pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+      const pinData = await pinRes.json();
+      if (!pinRes.ok) {
+        setLoading(false);
+        setResult({ ok: false, message: pinData.error || 'PIN not recognised.' });
+        return;
+      }
+      staff = pinData;
+    } catch (e) {
+      setLoading(false);
+      setResult({ ok: false, message: 'Could not verify your PIN. Check your connection and try again.' });
+      return;
+    }
+
+    // Step 2: get real GPS location.
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') {
       setLoading(false);
@@ -65,11 +79,12 @@ export default function App() {
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const { latitude, longitude } = position.coords;
 
+      // Step 3: submit the tap — backend checks the geofence.
       const res = await fetch(`${API_BASE}/api/tap`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          staff_id: Number(selectedStaff),
+          staff_id: staff.id,
           site_id: Number(selectedSite),
           action,
           latitude,
@@ -77,8 +92,9 @@ export default function App() {
         }),
       });
       const data = await res.json();
-      setResult({ ok: data.accepted, message: data.message });
-      setLog((prev) => [{ action, ...data, time: new Date().toLocaleTimeString() }, ...prev]);
+      setResult({ ok: data.accepted, message: `${staff.name} — ${data.message}` });
+      setLog((prev) => [{ action, staffName: staff.name, ...data, time: new Date().toLocaleTimeString() }, ...prev]);
+      setPin('');
     } catch (e) {
       setResult({ ok: false, message: 'Something went wrong reaching the server. Try again.' });
     }
@@ -95,15 +111,17 @@ export default function App() {
 
       <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.card}>
-          <Text style={styles.label}>Staff member</Text>
-          <View style={styles.pickerWrap}>
-            <Picker selectedValue={selectedStaff} onValueChange={setSelectedStaff}>
-              {staffList.length === 0 && <Picker.Item label="Add staff in the admin dashboard first" value="" />}
-              {staffList.map((s) => (
-                <Picker.Item key={s.id} label={`${s.name} — ${s.role}`} value={String(s.id)} />
-              ))}
-            </Picker>
-          </View>
+          <Text style={styles.label}>Your PIN</Text>
+          <TextInput
+            style={styles.pinInput}
+            value={pin}
+            onChangeText={(t) => setPin(t.replace(/[^0-9]/g, '').slice(0, 4))}
+            placeholder="••••"
+            placeholderTextColor="#B0BAC4"
+            keyboardType="number-pad"
+            maxLength={4}
+            secureTextEntry
+          />
 
           <Text style={styles.label}>Today's site</Text>
           <View style={styles.pickerWrap}>
@@ -119,14 +137,14 @@ export default function App() {
             <TouchableOpacity
               style={[styles.tapButton, styles.clockIn]}
               onPress={() => handleTap('clock_in')}
-              disabled={loading || !selectedStaff || !selectedSite}
+              disabled={loading || !selectedSite}
             >
               <Text style={styles.tapButtonText}>Clock in</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.tapButton, styles.clockOut]}
               onPress={() => handleTap('clock_out')}
-              disabled={loading || !selectedStaff || !selectedSite}
+              disabled={loading || !selectedSite}
             >
               <Text style={styles.tapButtonText}>Clock out</Text>
             </TouchableOpacity>
@@ -148,7 +166,7 @@ export default function App() {
           {log.length === 0 && <Text style={styles.empty}>Nothing yet</Text>}
           {log.map((entry, i) => (
             <View key={i} style={styles.logRow}>
-              <Text style={styles.logText}>{entry.action.replace('_', ' ')} · {entry.time}</Text>
+              <Text style={styles.logText}>{entry.staffName} · {entry.action.replace('_', ' ')} · {entry.time}</Text>
               <Text style={[styles.logStatus, entry.accepted ? styles.logOk : styles.logFail]}>
                 {entry.accepted ? 'Accepted' : 'Rejected'}
               </Text>
@@ -169,6 +187,11 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: '#E1E6EC' },
   cardTitle: { fontSize: 14, fontWeight: '700', marginBottom: 10, color: '#16222E' },
   label: { fontSize: 12, fontWeight: '700', color: '#5B6B7A', marginTop: 10, marginBottom: 4 },
+  pinInput: {
+    borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 9, backgroundColor: '#fbfcfd',
+    paddingVertical: 14, paddingHorizontal: 14, fontSize: 24, letterSpacing: 12,
+    textAlign: 'center', color: '#16222E',
+  },
   pickerWrap: { borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 9, overflow: 'hidden', backgroundColor: '#fbfcfd' },
   buttonRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   tapButton: { flex: 1, paddingVertical: 18, borderRadius: 14, alignItems: 'center' },
