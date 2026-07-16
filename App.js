@@ -103,15 +103,12 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" />
-      <View style={styles.header}>
-        <Image source={require('./assets/icon.png')} style={styles.logo} resizeMode="contain" />
-        <Text style={styles.headerTitle}>CityClean London</Text>
-        <Text style={styles.headerSub}>Tap in / tap out</Text>
-      </View>
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.card}>
+          <Image source={require('./assets/icon.png')} style={styles.bigLogo} resizeMode="contain" />
+          <Text style={styles.siteHeading}>{selectedSite && siteList.length ? `Site: ${siteList.find((s) => String(s.id) === selectedSite)?.client_name || ''}` : 'CityClean London'}</Text>
           <Text style={styles.label}>Your PIN</Text>
           <TextInput
             style={styles.pinInput}
@@ -181,10 +178,8 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F7FA' },
-  header: { backgroundColor: '#0F2A44', padding: 20, paddingTop: 12 },
-  logo: { width: 48, height: 48, marginBottom: 8 },
-  headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
-  headerSub: { color: '#AFC6DE', fontSize: 13, marginTop: 2 },
+  bigLogo: { width: 120, height: 120, alignSelf: 'center', marginBottom: 10 },
+  siteHeading: { color: '#1B6FC9', fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: 14 },
   body: { flex: 1, padding: 16 },
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: '#E1E6EC' },
   cardTitle: { fontSize: 14, fontWeight: '700', marginBottom: 10, color: '#16222E' },
