@@ -92,7 +92,15 @@ export default function App() {
         }),
       });
       const data = await res.json();
-      setResult({ ok: data.accepted, message: `${staff.name} — ${data.message}` });
+      const siteName = siteList.find((s) => s.id === Number(selectedSite))?.client_name || '';
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-GB');
+      const timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      const actionVerb = action === 'clock_in' ? 'checked in to' : 'checked out from';
+      const message = data.accepted
+        ? `${staff.name} (${staff.role}) has ${actionVerb} ${siteName} successfully at ${dateStr} ${timeStr}`
+        : `${staff.name} (${staff.role}) — ${data.message}`;
+      setResult({ ok: data.accepted, message });
       setLog((prev) => [{ action, staffName: staff.name, ...data, time: new Date().toLocaleTimeString() }, ...prev]);
       setPin('');
     } catch (e) {
