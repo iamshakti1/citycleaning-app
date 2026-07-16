@@ -115,7 +115,7 @@ export default function App() {
 
       <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.card}>
-          <Image source={require('./assets/icon.png')} style={styles.bigLogo} resizeMode="contain" />
+          <Image source={require('./assets/logo-clean.png')} style={styles.bigLogo} resizeMode="contain" />
           <Text style={styles.siteHeading}>{selectedSite && siteList.length ? `Site: ${siteList.find((s) => String(s.id) === selectedSite)?.client_name || ''}` : 'CityClean London'}</Text>
           <Text style={styles.label}>Your PIN</Text>
           <TextInput
@@ -160,6 +160,14 @@ export default function App() {
 
           {result && (
             <View style={[styles.resultBox, result.ok ? styles.resultOk : styles.resultFail]}>
+              <View style={styles.resultHeader}>
+                <Text style={[styles.resultIcon, result.ok ? styles.resultTextOk : styles.resultTextFail]}>
+                  {result.ok ? '✓' : '✕'}
+                </Text>
+                <Text style={[styles.resultLabel, result.ok ? styles.resultTextOk : styles.resultTextFail]}>
+                  {result.ok ? 'Success' : 'Rejected'}
+                </Text>
+              </View>
               <Text style={[styles.resultText, result.ok ? styles.resultTextOk : styles.resultTextFail]}>
                 {result.message}
               </Text>
@@ -203,10 +211,13 @@ const styles = StyleSheet.create({
   clockIn: { backgroundColor: '#1E8A5A' },
   clockOut: { backgroundColor: '#0F2A44' },
   tapButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  resultBox: { marginTop: 14, padding: 12, borderRadius: 10 },
-  resultOk: { backgroundColor: '#E5F6EE' },
-  resultFail: { backgroundColor: '#FBEAE7' },
-  resultText: { fontSize: 13.5 },
+  resultBox: { marginTop: 14, padding: 16, borderRadius: 12, borderWidth: 1 },
+  resultOk: { backgroundColor: '#E5F6EE', borderColor: '#B7E4CC' },
+  resultFail: { backgroundColor: '#FBEAE7', borderColor: '#F3C3BA' },
+  resultHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
+  resultIcon: { fontSize: 18, fontWeight: '900', marginRight: 8 },
+  resultLabel: { fontSize: 15, fontWeight: '800' },
+  resultText: { fontSize: 14, lineHeight: 20 },
   resultTextOk: { color: '#1E8A5A' },
   resultTextFail: { color: '#C4392B' },
   logRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#E1E6EC' },
