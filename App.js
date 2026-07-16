@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import {
-  StyleSheet, Text, View, TouchableOpacity, ScrollView,
+  StyleSheet, Text, View, TouchableOpacity, ScrollView, Image,
   ActivityIndicator, SafeAreaView, StatusBar, TextInput,
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
@@ -105,6 +105,7 @@ export default function App() {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" />
       <View style={styles.header}>
+        <Image source={require('./assets/icon.png')} style={styles.logo} resizeMode="contain" />
         <Text style={styles.headerTitle}>CityClean London</Text>
         <Text style={styles.headerSub}>Tap in / tap out</Text>
       </View>
@@ -181,6 +182,7 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F7FA' },
   header: { backgroundColor: '#0F2A44', padding: 20, paddingTop: 12 },
+  logo: { width: 48, height: 48, marginBottom: 8 },
   headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
   headerSub: { color: '#AFC6DE', fontSize: 13, marginTop: 2 },
   body: { flex: 1, padding: 16 },
