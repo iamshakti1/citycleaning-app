@@ -145,14 +145,14 @@ export default function App() {
               onPress={() => handleTap('clock_in')}
               disabled={loading || !selectedSite}
             >
-              <Text style={styles.tapButtonText}>Clock in</Text>
+              <Text style={styles.tapButtonText}>↑ Clock in</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.tapButton, styles.clockOut]}
               onPress={() => handleTap('clock_out')}
               disabled={loading || !selectedSite}
             >
-              <Text style={styles.tapButtonText}>Clock out</Text>
+              <Text style={styles.tapButtonText}>↓ Clock out</Text>
             </TouchableOpacity>
           </View>
 
@@ -196,16 +196,16 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F7FA' },
   bigLogo: { width: 120, height: 120, alignSelf: 'center', marginBottom: 10 },
   siteHeading: { color: '#1B6FC9', fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: 14 },
-  body: { flex: 1, padding: 16 },
-  card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: '#E1E6EC' },
+  body: { flex: 1, padding: 16, paddingTop: 32 },
+  card: { backgroundColor: '#fff', borderRadius: 16, padding: 20, marginBottom: 16, borderWidth: 1, borderColor: '#E1E6EC', shadowColor: '#0F2A44', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 3 },
   cardTitle: { fontSize: 14, fontWeight: '700', marginBottom: 10, color: '#16222E' },
   label: { fontSize: 12, fontWeight: '700', color: '#5B6B7A', marginTop: 10, marginBottom: 4 },
   pinInput: {
-    borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 9, backgroundColor: '#fbfcfd',
+    borderWidth: 1.5, borderColor: '#D6DEE6', borderRadius: 14, backgroundColor: '#fbfcfd',
     paddingVertical: 14, paddingHorizontal: 14, fontSize: 24, letterSpacing: 12,
     textAlign: 'center', color: '#16222E',
   },
-  pickerWrap: { borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 9, overflow: 'hidden', backgroundColor: '#fbfcfd' },
+  pickerWrap: { borderWidth: 1.5, borderColor: '#D6DEE6', borderRadius: 14, overflow: 'hidden', backgroundColor: '#fbfcfd' },
   buttonRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   tapButton: { flex: 1, paddingVertical: 18, borderRadius: 14, alignItems: 'center' },
   clockIn: { backgroundColor: '#1E8A5A' },
